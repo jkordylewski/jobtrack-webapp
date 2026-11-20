@@ -1,27 +1,25 @@
-import { createServer } from "node:http";
+import express from "express";
 
+const app = express();
 const PORT = process.env.PORT ?? 3000;
 
-const server = createServer((req, res) => {
-  if (req.method === "GET" && req.url === "/") {
-    res.statusCode = 200;
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ message: "jobtrack-webapp is alive" }));
-    return;
-  }
-
-  if (req.method === "GET" && req.url === "/health") {
-    res.statusCode = 200;
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ message: "health check passed" }));
-    return;
-  }
-
-  res.statusCode = 404;
-  res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify({ error: "not found" }));
+app.get("/", (req, res) => {
+  res.status(200).json({ message: "jobtrack-webapp is alive" });
 });
 
-server.listen(PORT, () => {
+app.get("/health", (req, res) => {
+  res.status(200).json({ message: "health check passed" });
+});
+
+app.get("/applications/:id", (req, res) => {
+  const { id } = req.params;
+  res.status(200).json({ id });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: "not found" });
+});
+
+app.listen(PORT, () => {
   console.log(`listening on http://localhost:${PORT}`);
 });
