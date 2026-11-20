@@ -58,6 +58,7 @@ app.post("/applications", requireAuth, async (req, res) => {
   if (!req.body) {
     return res.status(400).json({ error: "request body is required" });
   }
+  const userId = req.session.userId;
   const { company, job_title, job_url } = req.body;
   if (!company || !job_title || !job_url) {
     return res
@@ -67,7 +68,7 @@ app.post("/applications", requireAuth, async (req, res) => {
 
   const result = await pool.query(
     "INSERT INTO applications (user_id, company, job_title, job_url) VALUES ($1, $2, $3, $4) RETURNING *",
-    [1, company, job_title, job_url],
+    [userId, company, job_title, job_url],
   );
 
   const newApp = result.rows[0];
