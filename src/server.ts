@@ -12,6 +12,17 @@ declare module "express-session" {
 const app = express();
 const PORT = process.env.PORT ?? 3000;
 
+function requireAuth(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+) {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+  next();
+}
+
 app.use(express.json());
 app.use(
   session({
@@ -29,12 +40,21 @@ app.get("/health", (req, res) => {
   res.status(200).json({ message: "health check passed" });
 });
 
-app.get("/applications/:id", (req, res) => {
+app.get("/me", requireAuth, async (req, res) => {
+  const userId = req.session.userId;
+  const result = await pool.query("SELECT email FROM users WHERE id = $1", [
+    userId,
+  ]);
+
+  res.status(200).json({ id: userId, email: result.rows[0].email });
+});
+
+app.get("/applications/:id", requireAuth, (req, res) => {
   const { id } = req.params;
   res.status(200).json({ id });
 });
 
-app.post("/applications", async (req, res) => {
+app.post("/applications", requireAuth, async (req, res) => {
   if (!req.body) {
     return res.status(400).json({ error: "request body is required" });
   }
