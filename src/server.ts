@@ -1,5 +1,6 @@
 import express from "express";
 import { pool } from "./db.js";
+import bcrypt from "bcrypt";
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -35,9 +36,41 @@ app.post("/applications", async (req, res) => {
     [1, company, job_title, job_url],
   );
 
-  //res.status(201).json({ company, job_title });
   const newApp = result.rows[0];
   res.status(201).json(newApp);
+  //res.status(201).json({ company, job_title });
+});
+
+app.post("/signup", async (req, res) => {
+  if (!req.body) {
+    return res.status(400).json({ error: "request body is required" });
+  }
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "email and password are required" });
+  }
+
+  const hash = await bcrypt.hash(password, 10);
+
+  try {
+    const result = await pool.query(
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email",
+      [email, hash],
+    );
+
+    const newUser = result.rows[0];
+    res.status(201).json(newUser);
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "23505"
+    ) {
+      return res.status(409).json({ error: "email already exists" });
+    }
+    throw error;
+  }
 });
 
 app.use((req, res) => {
