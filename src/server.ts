@@ -1,11 +1,25 @@
 import express from "express";
+import session from "express-session";
 import { pool } from "./db.js";
 import bcrypt from "bcrypt";
+
+declare module "express-session" {
+  interface SessionData {
+    userId: number;
+  }
+}
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
 
 app.use(express.json());
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET!,
+    resave: false,
+    saveUninitialized: false,
+  }),
+);
 
 app.get("/", (req, res) => {
   res.status(200).json({ message: "jobtrack-webapp is alive bob" });
@@ -39,6 +53,33 @@ app.post("/applications", async (req, res) => {
   const newApp = result.rows[0];
   res.status(201).json(newApp);
   //res.status(201).json({ company, job_title });
+});
+
+app.post("/login", async (req, res) => {
+  if (!req.body) {
+    return res.status(400).json({ error: "request body is required" });
+  }
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "email and password are required" });
+  }
+
+  const result = await pool.query(
+    "SELECT id, password_hash FROM users WHERE email = $1",
+    [email],
+  );
+
+  const user = result.rows[0];
+  if (!user) {
+    return res.status(401).json({ error: "invalid email or password" });
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password_hash);
+  if (!isMatch) {
+    return res.status(401).json({ error: "invalid email or password" });
+  }
+  req.session.userId = user.id;
+  res.status(200).json({ id: user.id, email: email });
 });
 
 app.post("/signup", async (req, res) => {

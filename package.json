@@ -11,6 +11,7 @@
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.23.1",
     "tsx": "^4.19.0",
@@ -19,6 +20,7 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "express": "^5.3.0",
+    "express-session": "^1.19.0",
     "pg": "^8.23.1"
   }
 }
