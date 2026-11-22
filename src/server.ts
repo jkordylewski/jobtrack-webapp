@@ -1,5 +1,6 @@
 import express from "express";
 import session from "express-session";
+import cors from "cors";
 import { pool } from "./db.js";
 import bcrypt from "bcrypt";
 
@@ -23,6 +24,12 @@ function requireAuth(
   next();
 }
 
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(
   session({
