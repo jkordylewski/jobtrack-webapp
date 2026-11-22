@@ -64,6 +64,29 @@ app.get("/applications/:id", requireAuth, (req, res) => {
   res.status(200).json({ id });
 });
 
+app.put("/applications/:id", requireAuth, async (req, res) => {
+  if (!req.body) {
+    return res.status(400).json({ error: "request body is required" });
+  }
+  const { id } = req.params;
+  const userId = req.session.userId;
+  const { company, job_title, job_url } = req.body;
+  if (!company || !job_title || !job_url) {
+    return res.status(400).json({ error: "all fields are required" });
+  }
+
+  const result = await pool.query(
+    "UPDATE applications SET company = $1, job_title = $2, job_url = $3 WHERE id = $4 AND user_id = $5 RETURNING *",
+    [company, job_title, job_url, id, userId],
+  );
+
+  if (result.rows.length === 0) {
+    return res.status(404).json({ error: "application not found" });
+  }
+
+  res.status(200).json(result.rows[0]);
+});
+
 app.delete("/applications/:id", requireAuth, async (req, res) => {
   const { id } = req.params;
   const userId = req.session.userId;
