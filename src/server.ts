@@ -59,9 +59,18 @@ app.get("/applications", requireAuth, async (req, res) => {
   res.status(200).json(result.rows);
 });
 
-app.get("/applications/:id", requireAuth, (req, res) => {
+app.get("/applications/:id", requireAuth, async (req, res) => {
   const { id } = req.params;
-  res.status(200).json({ id });
+  const userId = req.session.userId;
+  const result = await pool.query(
+    "SELECT * FROM applications WHERE id = $1 AND user_id = $2",
+    [id, userId],
+  );
+  if (result.rows.length === 0) {
+    return res.status(404).json({ error: "application not found" });
+  }
+
+  res.status(200).json(result.rows[0]);
 });
 
 app.put("/applications/:id", requireAuth, async (req, res) => {
