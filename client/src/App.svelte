@@ -30,6 +30,8 @@
   let applicationMessage = $state("");
   let user = $state<User | null>(null);
   let applications = $state<Application[]>([]);
+  let pendingDeleteApplicationId = $state<number | null>(null);
+  let deletingApplicationId = $state<number | null>(null);
   let isApplicationFormOpen = $state(false);
   let isSavingApplication = $state(false);
   let company = $state("");
@@ -136,6 +138,7 @@
 
       user = null;
       applications = [];
+      pendingDeleteApplicationId = null;
       closeApplicationForm();
       password = "";
       passwordVisible = false;
@@ -188,6 +191,40 @@
         "Could not reach the API. Check that the backend is running.";
     } finally {
       isSavingApplication = false;
+    }
+  }
+
+  async function handleDeleteApplication(application: Application) {
+    if (deletingApplicationId !== null) {
+      return;
+    }
+
+    dashboardMessage = "";
+    deletingApplicationId = application.id;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/applications/${application.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
+
+      if (!response.ok) {
+        const result = await response.json();
+        dashboardMessage =
+          result.error ?? "Could not delete this application. Please try again.";
+        return;
+      }
+
+      applications = applications.filter((item) => item.id !== application.id);
+      pendingDeleteApplicationId = null;
+    } catch {
+      dashboardMessage =
+        "Could not reach the API. Check that the backend is running.";
+    } finally {
+      deletingApplicationId = null;
     }
   }
 
@@ -388,9 +425,51 @@
                 <h3>{application.job_title}</h3>
                 <p>{application.company}</p>
               </div>
-              <a href={application.job_url} target="_blank" rel="noreferrer">
-                View posting <span aria-hidden="true">↗</span>
-              </a>
+              <div class="application-item-actions">
+                <a href={application.job_url} target="_blank" rel="noreferrer">
+                  View posting <span aria-hidden="true">↗</span>
+                </a>
+                {#if pendingDeleteApplicationId === application.id}
+                  <div
+                    class="delete-confirmation"
+                    role="group"
+                    aria-label={`Confirm deleting ${application.job_title} at ${application.company}`}
+                  >
+                    <span>Delete?</span>
+                    <button
+                      class="confirm-delete-button"
+                      type="button"
+                      onclick={() => handleDeleteApplication(application)}
+                      disabled={deletingApplicationId !== null}
+                    >
+                      {deletingApplicationId === application.id
+                        ? "Deleting..."
+                        : "Confirm"}
+                    </button>
+                    <button
+                      class="cancel-delete-button"
+                      type="button"
+                      onclick={() => (pendingDeleteApplicationId = null)}
+                      disabled={deletingApplicationId !== null}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                {:else}
+                  <button
+                    class="delete-application-button"
+                    type="button"
+                    aria-label={`Delete ${application.job_title} at ${application.company}`}
+                    onclick={() => {
+                      dashboardMessage = "";
+                      pendingDeleteApplicationId = application.id;
+                    }}
+                    disabled={deletingApplicationId !== null}
+                  >
+                    Delete
+                  </button>
+                {/if}
+              </div>
             </li>
           {/each}
         </ul>
