@@ -8,40 +8,38 @@
   let passwordVisible = $state(false);
   let statusMessage = $state("");
 
-  // function handleSubmit(event: SubmitEvent) {
-  //   event.preventDefault()
-  //   statusMessage =
-  //     screen === 'signin'
-  //       ? "Sign-in isn't connected yet. This screen is ready to connect to the login API."
-  //       : "Account creation isn't connected yet. This screen is ready to connect to the signup API."
-  // }
-
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
 
-    if (screen !== "signin") {
-      statusMessage = "Account creation isn't connected yet.";
-      return;
-    }
-
-    statusMessage = "Signing in...";
+    const isSignup = screen === "signup";
+    statusMessage = isSignup ? "Creating account..." : "Signing in...";
 
     try {
-      const response = await fetch("http://localhost:3000/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
-      });
+      const response = await fetch(
+        `http://localhost:3000/${isSignup ? "signup" : "login"}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(
+            isSignup ? { name, email, password } : { email, password },
+          ),
+        },
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        statusMessage = result.error ?? "Sign-in failed.";
+        statusMessage =
+          result.error ??
+          (isSignup ? "Account creation failed." : "Sign-in failed.");
         return;
       }
 
-      statusMessage = `Signed in as ${result.email}.`;
+      statusMessage = isSignup
+        ? `Account created and signed in as ${result.name}.`
+        : `Signed in as ${result.email}.`;
+      password = "";
     } catch {
       statusMessage =
         "Could not reach the API. Check that the backend is running.";
