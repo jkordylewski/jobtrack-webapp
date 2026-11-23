@@ -1,26 +1,58 @@
 <script lang="ts">
-  type AuthScreen = 'signin' | 'signup'
+  type AuthScreen = "signin" | "signup";
 
-  let screen = $state<AuthScreen>('signin')
-  let name = $state('')
-  let email = $state('')
-  let password = $state('')
-  let passwordVisible = $state(false)
-  let statusMessage = $state('')
+  let screen = $state<AuthScreen>("signin");
+  let name = $state("");
+  let email = $state("");
+  let password = $state("");
+  let passwordVisible = $state(false);
+  let statusMessage = $state("");
 
-  function handleSubmit(event: SubmitEvent) {
-    event.preventDefault()
-    statusMessage =
-      screen === 'signin'
-        ? "Sign-in isn't connected yet. This screen is ready to connect to the login API."
-        : "Account creation isn't connected yet. This screen is ready to connect to the signup API."
+  // function handleSubmit(event: SubmitEvent) {
+  //   event.preventDefault()
+  //   statusMessage =
+  //     screen === 'signin'
+  //       ? "Sign-in isn't connected yet. This screen is ready to connect to the login API."
+  //       : "Account creation isn't connected yet. This screen is ready to connect to the signup API."
+  // }
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+
+    if (screen !== "signin") {
+      statusMessage = "Account creation isn't connected yet.";
+      return;
+    }
+
+    statusMessage = "Signing in...";
+
+    try {
+      const response = await fetch("http://localhost:3000/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        statusMessage = result.error ?? "Sign-in failed.";
+        return;
+      }
+
+      statusMessage = `Signed in as ${result.email}.`;
+    } catch {
+      statusMessage =
+        "Could not reach the API. Check that the backend is running.";
+    }
   }
 
   function showScreen(nextScreen: AuthScreen) {
-    screen = nextScreen
-    password = ''
-    passwordVisible = false
-    statusMessage = ''
+    screen = nextScreen;
+    password = "";
+    passwordVisible = false;
+    statusMessage = "";
   }
 </script>
 
@@ -41,8 +73,8 @@
         <p class="eyebrow">YOUR CAREER, IN MOTION</p>
         <h1>Make your next move <span>your best one.</span></h1>
         <p class="brand-description">
-          Keep every opportunity organized, stay on top of applications, and make the job
-          search feel a little more manageable.
+          Keep every opportunity organized, stay on top of applications, and
+          make the job search feel a little more manageable.
         </p>
       </div>
 
@@ -87,18 +119,20 @@
       </div>
 
       <div class="form-content">
-        <p class="form-kicker">{screen === 'signin' ? 'WELCOME BACK' : 'GET STARTED'}</p>
+        <p class="form-kicker">
+          {screen === "signin" ? "WELCOME BACK" : "GET STARTED"}
+        </p>
         <h2 id="welcome-heading">
-          {screen === 'signin' ? 'Sign in to Jobtrack' : 'Create your account'}
+          {screen === "signin" ? "Sign in to Jobtrack" : "Create your account"}
         </h2>
         <p class="form-intro">
-          {screen === 'signin'
-            ? 'Pick up where you left off in your job search.'
-            : 'Create an account to keep your job search organized.'}
+          {screen === "signin"
+            ? "Pick up where you left off in your job search."
+            : "Create an account to keep your job search organized."}
         </p>
 
         <form onsubmit={handleSubmit}>
-          {#if screen === 'signup'}
+          {#if screen === "signup"}
             <div class="field">
               <label for="name">Name</label>
               <input
@@ -119,7 +153,7 @@
               id="email"
               name="email"
               type="email"
-              autocomplete={screen === 'signin' ? 'username' : 'email'}
+              autocomplete={screen === "signin" ? "username" : "email"}
               placeholder="you@example.com"
               bind:value={email}
               required
@@ -134,8 +168,10 @@
               <input
                 id="password"
                 name="password"
-                type={passwordVisible ? 'text' : 'password'}
-                autocomplete={screen === 'signin' ? 'current-password' : 'new-password'}
+                type={passwordVisible ? "text" : "password"}
+                autocomplete={screen === "signin"
+                  ? "current-password"
+                  : "new-password"}
                 placeholder="Enter your password"
                 bind:value={password}
                 required
@@ -143,30 +179,36 @@
               <button
                 class="visibility-toggle"
                 type="button"
-                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                aria-label={passwordVisible ? "Hide password" : "Show password"}
                 aria-pressed={passwordVisible}
                 onclick={() => (passwordVisible = !passwordVisible)}
               >
-                {passwordVisible ? 'Hide' : 'Show'}
+                {passwordVisible ? "Hide" : "Show"}
               </button>
             </div>
           </div>
 
           <button class="submit-button" type="submit">
-            {screen === 'signin' ? 'Sign in' : 'Create account'}
+            {screen === "signin" ? "Sign in" : "Create account"}
             <span aria-hidden="true">→</span>
           </button>
 
-          <p class="status-message" role="status" aria-live="polite">{statusMessage}</p>
+          <p class="status-message" role="status" aria-live="polite">
+            {statusMessage}
+          </p>
         </form>
 
         <p class="signup-prompt">
-          {#if screen === 'signin'}
+          {#if screen === "signin"}
             New to Jobtrack?
-            <button type="button" onclick={() => showScreen('signup')}>Create an account</button>
+            <button type="button" onclick={() => showScreen("signup")}
+              >Create an account</button
+            >
           {:else}
             Already have an account?
-            <button type="button" onclick={() => showScreen('signin')}>Sign in</button>
+            <button type="button" onclick={() => showScreen("signin")}
+              >Sign in</button
+            >
           {/if}
         </p>
       </div>
