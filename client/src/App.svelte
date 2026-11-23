@@ -1,89 +1,177 @@
-<script>
-  import svelteLogo from './assets/svelte.svg'
-  import viteLogo from './assets/vite.svg'
-  import heroImg from './assets/hero.png'
-  import Counter from './lib/Counter.svelte'
+<script lang="ts">
+  type AuthScreen = 'signin' | 'signup'
+
+  let screen = $state<AuthScreen>('signin')
+  let name = $state('')
+  let email = $state('')
+  let password = $state('')
+  let passwordVisible = $state(false)
+  let statusMessage = $state('')
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault()
+    statusMessage =
+      screen === 'signin'
+        ? "Sign-in isn't connected yet. This screen is ready to connect to the login API."
+        : "Account creation isn't connected yet. This screen is ready to connect to the signup API."
+  }
+
+  function showScreen(nextScreen: AuthScreen) {
+    screen = nextScreen
+    password = ''
+    passwordVisible = false
+    statusMessage = ''
+  }
 </script>
 
-<section id="center">
-  <div class="hero">
-    <img src={heroImg} class="base" width="170" height="179" alt="" />
-    <img src={svelteLogo} class="framework" alt="Svelte logo" />
-    <img src={viteLogo} class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/App.svelte</code> and save to test <code>HMR</code></p>
-  </div>
-  <Counter />
-</section>
+<main class="login-page">
+  <div class="login-shell">
+    <aside class="brand-panel" aria-label="About Jobtrack">
+      <a class="wordmark" href="/" aria-label="Jobtrack home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M7 23.5 13.2 17l4.3 4.2L26 11.5" />
+            <path d="M19.5 11.5H26V18" />
+          </svg>
+        </span>
+        <span>jobtrack</span>
+      </a>
 
-<div class="ticks"></div>
+      <div class="brand-copy">
+        <p class="eyebrow">YOUR CAREER, IN MOTION</p>
+        <h1>Make your next move <span>your best one.</span></h1>
+        <p class="brand-description">
+          Keep every opportunity organized, stay on top of applications, and make the job
+          search feel a little more manageable.
+        </p>
+      </div>
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#documentation-icon"></use>
-    </svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank" rel="noreferrer">
-          <img class="logo" src={viteLogo} alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://svelte.dev/" target="_blank" rel="noreferrer">
-          <img class="button-icon" src={svelteLogo} alt="" />
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#social-icon"></use>
-    </svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li>
-        <a href="https://github.com/vitejs/vite" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#github-icon"></use>
-          </svg>
-          GitHub
-        </a>
-      </li>
-      <li>
-        <a href="https://chat.vite.dev/" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#discord-icon"></use>
-          </svg>
-          Discord
-        </a>
-      </li>
-      <li>
-        <a href="https://x.com/vite_js" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#x-icon"></use>
-          </svg>
-          X.com
-        </a>
-      </li>
-      <li>
-        <a href="https://bsky.app/profile/vite.dev" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#bluesky-icon"></use>
-          </svg>
-          Bluesky
-        </a>
-      </li>
-    </ul>
-  </div>
-</section>
+      <div class="preview-card" aria-hidden="true">
+        <div class="preview-heading">
+          <div>
+            <p class="preview-label">YOUR JOB SEARCH</p>
+            <p class="preview-title">Looking good</p>
+          </div>
+          <span class="preview-badge"><span></span> This week</span>
+        </div>
+        <div class="preview-chart">
+          <div class="chart-lines"><span></span><span></span><span></span></div>
+          <div class="chart-bars">
+            <span style="--bar-height: 34%"></span>
+            <span style="--bar-height: 48%"></span>
+            <span style="--bar-height: 42%"></span>
+            <span style="--bar-height: 69%"></span>
+            <span style="--bar-height: 58%"></span>
+            <span style="--bar-height: 83%"></span>
+            <span class="bar-current" style="--bar-height: 100%"></span>
+          </div>
+        </div>
+        <div class="preview-footer">
+          <span>Applications moving forward</span>
+          <strong>+4</strong>
+        </div>
+      </div>
 
-<div class="ticks"></div>
-<section id="spacer"></section>
+      <p class="brand-footer">A clearer path to your next opportunity.</p>
+    </aside>
+
+    <section class="form-panel" aria-labelledby="welcome-heading">
+      <div class="mobile-wordmark" aria-hidden="true">
+        <span class="brand-icon">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M7 23.5 13.2 17l4.3 4.2L26 11.5" />
+            <path d="M19.5 11.5H26V18" />
+          </svg>
+        </span>
+        <span>jobtrack</span>
+      </div>
+
+      <div class="form-content">
+        <p class="form-kicker">{screen === 'signin' ? 'WELCOME BACK' : 'GET STARTED'}</p>
+        <h2 id="welcome-heading">
+          {screen === 'signin' ? 'Sign in to Jobtrack' : 'Create your account'}
+        </h2>
+        <p class="form-intro">
+          {screen === 'signin'
+            ? 'Pick up where you left off in your job search.'
+            : 'Create an account to keep your job search organized.'}
+        </p>
+
+        <form onsubmit={handleSubmit}>
+          {#if screen === 'signup'}
+            <div class="field">
+              <label for="name">Name</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                autocomplete="name"
+                placeholder="Your name"
+                bind:value={name}
+                required
+              />
+            </div>
+          {/if}
+
+          <div class="field">
+            <label for="email">Email address</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete={screen === 'signin' ? 'username' : 'email'}
+              placeholder="you@example.com"
+              bind:value={email}
+              required
+            />
+          </div>
+
+          <div class="field">
+            <div class="password-label">
+              <label for="password">Password</label>
+            </div>
+            <div class="password-input">
+              <input
+                id="password"
+                name="password"
+                type={passwordVisible ? 'text' : 'password'}
+                autocomplete={screen === 'signin' ? 'current-password' : 'new-password'}
+                placeholder="Enter your password"
+                bind:value={password}
+                required
+              />
+              <button
+                class="visibility-toggle"
+                type="button"
+                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                aria-pressed={passwordVisible}
+                onclick={() => (passwordVisible = !passwordVisible)}
+              >
+                {passwordVisible ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+
+          <button class="submit-button" type="submit">
+            {screen === 'signin' ? 'Sign in' : 'Create account'}
+            <span aria-hidden="true">→</span>
+          </button>
+
+          <p class="status-message" role="status" aria-live="polite">{statusMessage}</p>
+        </form>
+
+        <p class="signup-prompt">
+          {#if screen === 'signin'}
+            New to Jobtrack?
+            <button type="button" onclick={() => showScreen('signup')}>Create an account</button>
+          {:else}
+            Already have an account?
+            <button type="button" onclick={() => showScreen('signin')}>Sign in</button>
+          {/if}
+        </p>
+      </div>
+
+      <p class="form-footer">Your job search deserves a little less chaos.</p>
+    </section>
+  </div>
+</main>
