@@ -49,11 +49,14 @@ app.get("/health", (req, res) => {
 
 app.get("/me", requireAuth, async (req, res) => {
   const userId = req.session.userId;
-  const result = await pool.query("SELECT email FROM users WHERE id = $1", [
-    userId,
-  ]);
+  const result = await pool.query(
+    "SELECT email, name FROM users WHERE id = $1",
+    [userId],
+  );
 
-  res.status(200).json({ id: userId, email: result.rows[0].email });
+  res
+    .status(200)
+    .json({ id: userId, email: result.rows[0].email, name: result.rows[0].name });
 });
 
 app.get("/applications", requireAuth, async (req, res) => {
@@ -172,17 +175,19 @@ app.post("/signup", async (req, res) => {
   if (!req.body) {
     return res.status(400).json({ error: "request body is required" });
   }
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ error: "email and password are required" });
+  const { name, email, password } = req.body;
+  if (!name || !email || !password) {
+    return res
+      .status(400)
+      .json({ error: "name, email, and password are required" });
   }
 
   const hash = await bcrypt.hash(password, 10);
 
   try {
     const result = await pool.query(
-      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email",
-      [email, hash],
+      "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email",
+      [name, email, hash],
     );
 
     const newUser = result.rows[0];
