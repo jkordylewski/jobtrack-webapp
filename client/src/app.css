@@ -549,6 +549,42 @@ input {
   white-space: nowrap;
 }
 
+.dashboard-account {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.signout-button {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #557560;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.signout-button:hover {
+  color: #245c37;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.signout-button:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid rgba(74, 138, 93, 0.5);
+  outline-offset: 3px;
+}
+
+.dashboard-message {
+  width: min(100%, 990px);
+  margin: 20px auto 0;
+  color: #8a433b;
+  font-size: 12px;
+}
+
 .dashboard-welcome {
   margin-top: clamp(62px, 10vh, 105px);
   margin-bottom: 51px;

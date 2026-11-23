@@ -26,6 +26,7 @@
   let password = $state("");
   let passwordVisible = $state(false);
   let statusMessage = $state("");
+  let dashboardMessage = $state("");
   let user = $state<User | null>(null);
   let applications = $state<Application[]>([]);
 
@@ -112,6 +113,33 @@
     }
   }
 
+  async function handleSignOut() {
+    dashboardMessage = "";
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        dashboardMessage = result.error ?? "Could not sign out. Please try again.";
+        return;
+      }
+
+      user = null;
+      applications = [];
+      password = "";
+      passwordVisible = false;
+      screen = "signin";
+      page = "auth";
+      statusMessage = "You have signed out.";
+    } catch {
+      dashboardMessage = "Could not confirm sign-out. Please try again.";
+    }
+  }
+
   function showScreen(nextScreen: AuthScreen) {
     screen = nextScreen;
     password = "";
@@ -119,6 +147,12 @@
     statusMessage = "";
   }
 </script>
+
+<svelte:head>
+  <title>
+    {page === "dashboard" ? "Dashboard | Jobtrack" : "Sign in | Jobtrack"}
+  </title>
+</svelte:head>
 
 {#if page === "checking"}
   <main class="dashboard-loading" aria-live="polite">
@@ -137,8 +171,17 @@
         </span>
         <span>jobtrack</span>
       </a>
-      <p class="dashboard-user">{user?.name || user?.email}</p>
+      <div class="dashboard-account">
+        <p class="dashboard-user">{user?.name || user?.email}</p>
+        <button class="signout-button" type="button" onclick={handleSignOut}>
+          Sign out
+        </button>
+      </div>
     </header>
+
+    {#if dashboardMessage}
+      <p class="dashboard-message" role="alert">{dashboardMessage}</p>
+    {/if}
 
     <section class="dashboard-welcome" aria-labelledby="dashboard-title">
       <p class="dashboard-kicker">YOUR JOB SEARCH, AT A GLANCE</p>
