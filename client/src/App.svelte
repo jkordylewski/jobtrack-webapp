@@ -27,8 +27,14 @@
   let passwordVisible = $state(false);
   let statusMessage = $state("");
   let dashboardMessage = $state("");
+  let applicationMessage = $state("");
   let user = $state<User | null>(null);
   let applications = $state<Application[]>([]);
+  let isApplicationFormOpen = $state(false);
+  let isSavingApplication = $state(false);
+  let company = $state("");
+  let jobTitle = $state("");
+  let jobUrl = $state("");
 
   async function loadDashboard(): Promise<boolean> {
     const userResponse = await fetch(`${API_BASE_URL}/me`, {
@@ -130,6 +136,7 @@
 
       user = null;
       applications = [];
+      closeApplicationForm();
       password = "";
       passwordVisible = false;
       screen = "signin";
@@ -138,6 +145,87 @@
     } catch {
       dashboardMessage = "Could not confirm sign-out. Please try again.";
     }
+  }
+
+  async function handleAddApplication(event: SubmitEvent) {
+    event.preventDefault();
+    if (isSavingApplication) {
+      return;
+    }
+
+    const normalizedJobUrl = normalizeJobUrl(jobUrl);
+    if (!normalizedJobUrl) {
+      applicationMessage =
+        "Enter a valid web address, such as example.com/jobs/123.";
+      return;
+    }
+
+    isSavingApplication = true;
+    applicationMessage = "Saving application...";
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/applications`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          company,
+          job_title: jobTitle,
+          job_url: normalizedJobUrl,
+        }),
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        applicationMessage = result.error ?? "Could not save this application.";
+        return;
+      }
+
+      applications = [result, ...applications];
+      closeApplicationForm();
+    } catch {
+      applicationMessage =
+        "Could not reach the API. Check that the backend is running.";
+    } finally {
+      isSavingApplication = false;
+    }
+  }
+
+  function normalizeJobUrl(value: string): string | null {
+    const input = value.trim();
+    const hasHttpProtocol = /^https?:\/\//i.test(input);
+    const hasUnsupportedProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(input);
+
+    if (!input || (hasUnsupportedProtocol && !hasHttpProtocol)) {
+      return null;
+    }
+
+    try {
+      const url = new URL(hasHttpProtocol ? input : `http://${input}`);
+      const hasValidHost =
+        url.hostname === "localhost" || url.hostname.includes(".");
+
+      if (
+        (url.protocol !== "http:" && url.protocol !== "https:") ||
+        !hasValidHost ||
+        url.username ||
+        url.password
+      ) {
+        return null;
+      }
+
+      return url.toString();
+    } catch {
+      return null;
+    }
+  }
+
+  function closeApplicationForm() {
+    isApplicationFormOpen = false;
+    company = "";
+    jobTitle = "";
+    jobUrl = "";
+    applicationMessage = "";
   }
 
   function showScreen(nextScreen: AuthScreen) {
@@ -195,13 +283,92 @@
           <p class="dashboard-kicker">STAY ORGANIZED</p>
           <h2 id="applications-title">Your applications</h2>
         </div>
-        <span class="application-count">
-          {applications.length}
-          {applications.length === 1 ? " application" : " applications"}
-        </span>
+        <div class="applications-actions">
+          <span class="application-count">
+            {applications.length}
+            {applications.length === 1 ? " application" : " applications"}
+          </span>
+          <button
+            class="add-application-button"
+            type="button"
+            onclick={() => {
+              if (isApplicationFormOpen) {
+                closeApplicationForm();
+              } else {
+                isApplicationFormOpen = true;
+                applicationMessage = "";
+              }
+            }}
+            disabled={isSavingApplication}
+          >
+            {#if isApplicationFormOpen}
+              Cancel
+            {:else}
+              <span aria-hidden="true">+</span>
+              Add application
+            {/if}
+          </button>
+        </div>
       </div>
 
-      {#if applications.length === 0}
+      {#if isApplicationFormOpen}
+        <form class="application-form" onsubmit={handleAddApplication}>
+          <h3>Add a job application</h3>
+          <div class="application-form-fields">
+            <div class="field">
+              <label for="application-company">Company</label>
+              <input
+                id="application-company"
+                name="company"
+                type="text"
+                autocomplete="organization"
+                bind:value={company}
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="application-job-title">Job title</label>
+              <input
+                id="application-job-title"
+                name="job_title"
+                type="text"
+                autocomplete="organization-title"
+                bind:value={jobTitle}
+                required
+              />
+            </div>
+            <div class="field application-url-field">
+              <label for="application-job-url">Job posting URL</label>
+              <input
+                id="application-job-url"
+                name="job_url"
+                type="text"
+                inputmode="url"
+                autocomplete="url"
+                autocapitalize="off"
+                spellcheck={false}
+                placeholder="https://example.com/jobs/123"
+                aria-describedby="application-url-hint"
+                bind:value={jobUrl}
+                required
+              />
+              <p class="field-hint" id="application-url-hint">
+                You can omit http://; we'll add it when saving.
+              </p>
+            </div>
+          </div>
+          <div class="application-form-footer">
+            <p class="application-form-message" role="status" aria-live="polite">
+              {applicationMessage}
+            </p>
+            <button class="save-application-button" type="submit" disabled={isSavingApplication}>
+              {isSavingApplication ? "Saving..." : "Save application"}
+            </button>
+          </div>
+        </form>
+      {/if}
+
+      {#if applications.length === 0 && !isApplicationFormOpen}
         <div class="empty-applications">
           <span class="empty-icon" aria-hidden="true">↗</span>
           <h3>No applications yet</h3>
@@ -210,7 +377,7 @@
             opportunity starts with one step.
           </p>
         </div>
-      {:else}
+      {:else if applications.length > 0}
         <ul class="application-list">
           {#each applications as application (application.id)}
             <li class="application-item">

@@ -24,6 +24,28 @@ function requireAuth(
   next();
 }
 
+function normalizeHttpUrl(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  try {
+    const url = new URL(value);
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !url.hostname ||
+      url.username ||
+      url.password
+    ) {
+      return null;
+    }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 app.use(
   cors({
     origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -95,10 +117,16 @@ app.put("/applications/:id", requireAuth, async (req, res) => {
   if (!company || !job_title || !job_url) {
     return res.status(400).json({ error: "all fields are required" });
   }
+  const normalizedJobUrl = normalizeHttpUrl(job_url);
+  if (!normalizedJobUrl) {
+    return res
+      .status(400)
+      .json({ error: "job_url must be a valid HTTP or HTTPS URL" });
+  }
 
   const result = await pool.query(
     "UPDATE applications SET company = $1, job_title = $2, job_url = $3 WHERE id = $4 AND user_id = $5 RETURNING *",
-    [company, job_title, job_url, id, userId],
+    [company, job_title, normalizedJobUrl, id, userId],
   );
 
   if (result.rows.length === 0) {
@@ -135,10 +163,16 @@ app.post("/applications", requireAuth, async (req, res) => {
       .status(400)
       .json({ error: "company, job_title, and job_url are required" });
   }
+  const normalizedJobUrl = normalizeHttpUrl(job_url);
+  if (!normalizedJobUrl) {
+    return res
+      .status(400)
+      .json({ error: "job_url must be a valid HTTP or HTTPS URL" });
+  }
 
   const result = await pool.query(
     "INSERT INTO applications (user_id, company, job_title, job_url) VALUES ($1, $2, $3, $4) RETURNING *",
-    [userId, company, job_title, job_url],
+    [userId, company, job_title, normalizedJobUrl],
   );
 
   const newApp = result.rows[0];
