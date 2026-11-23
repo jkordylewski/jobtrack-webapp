@@ -1,12 +1,74 @@
 <script lang="ts">
-  type AuthScreen = "signin" | "signup";
+  import { onMount } from "svelte";
 
+  type AuthScreen = "signin" | "signup";
+  type Page = "checking" | "auth" | "dashboard";
+
+  type User = {
+    id: number;
+    name: string | null;
+    email: string;
+  };
+
+  type Application = {
+    id: number;
+    company: string;
+    job_title: string;
+    job_url: string;
+  };
+
+  const API_BASE_URL = "http://localhost:3000";
+
+  let page = $state<Page>("checking");
   let screen = $state<AuthScreen>("signin");
   let name = $state("");
   let email = $state("");
   let password = $state("");
   let passwordVisible = $state(false);
   let statusMessage = $state("");
+  let user = $state<User | null>(null);
+  let applications = $state<Application[]>([]);
+
+  async function loadDashboard(): Promise<boolean> {
+    const userResponse = await fetch(`${API_BASE_URL}/me`, {
+      credentials: "include",
+    });
+
+    if (userResponse.status === 401) {
+      return false;
+    }
+    if (!userResponse.ok) {
+      throw new Error("Could not load the current user.");
+    }
+
+    const applicationsResponse = await fetch(`${API_BASE_URL}/applications`, {
+      credentials: "include",
+    });
+
+    if (applicationsResponse.status === 401) {
+      return false;
+    }
+    if (!applicationsResponse.ok) {
+      throw new Error("Could not load applications.");
+    }
+
+    user = await userResponse.json();
+    applications = await applicationsResponse.json();
+    return true;
+  }
+
+  async function restoreSession() {
+    try {
+      page = (await loadDashboard()) ? "dashboard" : "auth";
+    } catch {
+      page = "auth";
+      statusMessage = "Could not check your session. Make sure the API is running.";
+    }
+  }
+
+  onMount(() => {
+    void restoreSession();
+  });
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -36,10 +98,14 @@
         return;
       }
 
-      statusMessage = isSignup
-        ? `Account created and signed in as ${result.name}.`
-        : `Signed in as ${result.email}.`;
+      if (!(await loadDashboard())) {
+        statusMessage =
+          "Authentication succeeded, but your session could not be loaded. Please try again.";
+        return;
+      }
+
       password = "";
+      page = "dashboard";
     } catch {
       statusMessage =
         "Could not reach the API. Check that the backend is running.";
@@ -54,6 +120,74 @@
   }
 </script>
 
+{#if page === "checking"}
+  <main class="dashboard-loading" aria-live="polite">
+    <span class="loading-mark" aria-hidden="true"></span>
+    <p>Checking your session...</p>
+  </main>
+{:else if page === "dashboard"}
+  <main class="dashboard-page">
+    <header class="dashboard-header">
+      <a class="dashboard-wordmark" href="/" aria-label="Jobtrack home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M7 23.5 13.2 17l4.3 4.2L26 11.5" />
+            <path d="M19.5 11.5H26V18" />
+          </svg>
+        </span>
+        <span>jobtrack</span>
+      </a>
+      <p class="dashboard-user">{user?.name || user?.email}</p>
+    </header>
+
+    <section class="dashboard-welcome" aria-labelledby="dashboard-title">
+      <p class="dashboard-kicker">YOUR JOB SEARCH, AT A GLANCE</p>
+      <h1 id="dashboard-title">Welcome, {user?.name || "there"}.</h1>
+      <p>Keep track of your opportunities and what comes next.</p>
+    </section>
+
+    <section class="dashboard-applications" aria-labelledby="applications-title">
+      <div class="applications-heading">
+        <div>
+          <p class="dashboard-kicker">STAY ORGANIZED</p>
+          <h2 id="applications-title">Your applications</h2>
+        </div>
+        <span class="application-count">
+          {applications.length}
+          {applications.length === 1 ? " application" : " applications"}
+        </span>
+      </div>
+
+      {#if applications.length === 0}
+        <div class="empty-applications">
+          <span class="empty-icon" aria-hidden="true">↗</span>
+          <h3>No applications yet</h3>
+          <p>
+            When you add a job application, it will show up here. Your next
+            opportunity starts with one step.
+          </p>
+        </div>
+      {:else}
+        <ul class="application-list">
+          {#each applications as application (application.id)}
+            <li class="application-item">
+              <span class="application-mark" aria-hidden="true">
+                {application.company.slice(0, 1).toUpperCase()}
+              </span>
+              <div class="application-details">
+                <h3>{application.job_title}</h3>
+                <p>{application.company}</p>
+              </div>
+              <a href={application.job_url} target="_blank" rel="noreferrer">
+                View posting <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  </main>
+{:else}
 <main class="login-page">
   <div class="login-shell">
     <aside class="brand-panel" aria-label="About Jobtrack">
@@ -215,3 +349,4 @@
     </section>
   </div>
 </main>
+{/if}

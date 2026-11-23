@@ -54,9 +54,11 @@ app.get("/me", requireAuth, async (req, res) => {
     [userId],
   );
 
-  res
-    .status(200)
-    .json({ id: userId, email: result.rows[0].email, name: result.rows[0].name });
+  res.status(200).json({
+    id: userId,
+    email: result.rows[0].email,
+    name: result.rows[0].name,
+  });
 });
 
 app.get("/applications", requireAuth, async (req, res) => {
