@@ -173,6 +173,16 @@ app.post("/login", async (req, res) => {
   res.status(200).json({ id: user.id, email: email });
 });
 
+app.post("/logout", (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({ error: "could not log out" });
+    }
+    res.clearCookie("connect.sid");
+    res.status(200).json({ message: "logged out" });
+  });
+});
+
 app.post("/signup", async (req, res) => {
   if (!req.body) {
     return res.status(400).json({ error: "request body is required" });
