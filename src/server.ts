@@ -24,6 +24,17 @@ function requireAuth(
   next();
 }
 
+const APPLICATION_STATUSES = [
+  "applied",
+  "screening",
+  "interviewing",
+  "offer",
+  "rejected",
+  "withdrawn",
+  "passed",
+  "closed",
+] as const;
+
 function normalizeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
@@ -113,8 +124,8 @@ app.put("/applications/:id", requireAuth, async (req, res) => {
   }
   const { id } = req.params;
   const userId = req.session.userId;
-  const { company, job_title, job_url } = req.body;
-  if (!company || !job_title || !job_url) {
+  const { company, job_title, job_url, status } = req.body;
+  if (!company || !job_title || !job_url || !status) {
     return res.status(400).json({ error: "all fields are required" });
   }
   const normalizedJobUrl = normalizeHttpUrl(job_url);
@@ -123,10 +134,15 @@ app.put("/applications/:id", requireAuth, async (req, res) => {
       .status(400)
       .json({ error: "job_url must be a valid HTTP or HTTPS URL" });
   }
+  if (!APPLICATION_STATUSES.includes(status)) {
+    return res.status(400).json({
+      error: `status must be one of: ${APPLICATION_STATUSES.join(", ")}`,
+    });
+  }
 
   const result = await pool.query(
-    "UPDATE applications SET company = $1, job_title = $2, job_url = $3 WHERE id = $4 AND user_id = $5 RETURNING *",
-    [company, job_title, normalizedJobUrl, id, userId],
+    "UPDATE applications SET company = $1, job_title = $2, job_url = $3, status = $4 WHERE id = $5 AND user_id = $6 RETURNING *",
+    [company, job_title, normalizedJobUrl, status, id, userId],
   );
 
   if (result.rows.length === 0) {
