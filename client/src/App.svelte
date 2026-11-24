@@ -164,6 +164,18 @@
     }
   }
 
+  function handleSessionExpired() {
+    user = null;
+    applications = [];
+    pendingDeleteApplicationId = null;
+    closeApplicationForm();
+    password = "";
+    passwordVisible = false;
+    screen = "signin";
+    page = "auth";
+    statusMessage = "Your session has expired. Please sign in again.";
+  }
+
   async function handleSaveApplication(event: SubmitEvent) {
     event.preventDefault();
     if (isSavingApplication) {
@@ -200,6 +212,11 @@
           }),
         },
       );
+
+      if (response.status === 401) {
+        handleSessionExpired();
+        return;
+      }
 
       const result = await response.json();
       if (!response.ok) {
@@ -243,6 +260,11 @@
           credentials: "include",
         },
       );
+
+      if (response.status === 401) {
+        handleSessionExpired();
+        return;
+      }
 
       if (!response.ok) {
         const result = await response.json();
