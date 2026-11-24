@@ -1,6 +1,7 @@
 import express from "express";
 import session from "express-session";
 import cors from "cors";
+import { z } from "zod";
 import { pool } from "./db.js";
 import bcrypt from "bcrypt";
 
@@ -56,6 +57,45 @@ function normalizeHttpUrl(value: unknown): string | null {
     return null;
   }
 }
+
+function validateBody<T extends z.ZodType>(schema: T) {
+  return (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ error: result.error.issues[0].message });
+    }
+    req.body = result.data;
+    next();
+  };
+}
+
+const signupSchema = z.object({
+  name: z.string().min(1, "name is required"),
+  email: z.string().email("email must be a valid email address"),
+  password: z.string().min(1, "password is required"),
+});
+
+const loginSchema = z.object({
+  email: z.string().min(1, "email is required"),
+  password: z.string().min(1, "password is required"),
+});
+
+const createApplicationSchema = z.object({
+  company: z.string().min(1, "company is required"),
+  job_title: z.string().min(1, "job title is required"),
+  job_url: z
+    .string()
+    .transform(normalizeHttpUrl)
+    .refine((url) => url !== null, "job_url must be a valid HTTP or HTTPS URL"),
+});
+
+const updateApplicationSchema = createApplicationSchema.extend({
+  status: z.enum(APPLICATION_STATUSES),
+});
 
 app.use(
   cors({
@@ -118,39 +158,26 @@ app.get("/applications/:id", requireAuth, async (req, res) => {
   res.status(200).json(result.rows[0]);
 });
 
-app.put("/applications/:id", requireAuth, async (req, res) => {
-  if (!req.body) {
-    return res.status(400).json({ error: "request body is required" });
-  }
-  const { id } = req.params;
-  const userId = req.session.userId;
-  const { company, job_title, job_url, status } = req.body;
-  if (!company || !job_title || !job_url || !status) {
-    return res.status(400).json({ error: "all fields are required" });
-  }
-  const normalizedJobUrl = normalizeHttpUrl(job_url);
-  if (!normalizedJobUrl) {
-    return res
-      .status(400)
-      .json({ error: "job_url must be a valid HTTP or HTTPS URL" });
-  }
-  if (!APPLICATION_STATUSES.includes(status)) {
-    return res.status(400).json({
-      error: `status must be one of: ${APPLICATION_STATUSES.join(", ")}`,
-    });
-  }
+app.put(
+  "/applications/:id",
+  requireAuth,
+  validateBody(updateApplicationSchema),
+  async (req, res) => {
+    const { id } = req.params;
+    const userId = req.session.userId;
+    const { company, job_title, job_url, status } = req.body;
+    const result = await pool.query(
+      "UPDATE applications SET company = $1, job_title = $2, job_url = $3, status = $4 WHERE id = $5 AND user_id = $6 RETURNING *",
+      [company, job_title, job_url, status, id, userId],
+    );
 
-  const result = await pool.query(
-    "UPDATE applications SET company = $1, job_title = $2, job_url = $3, status = $4 WHERE id = $5 AND user_id = $6 RETURNING *",
-    [company, job_title, normalizedJobUrl, status, id, userId],
-  );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "application not found" });
+    }
 
-  if (result.rows.length === 0) {
-    return res.status(404).json({ error: "application not found" });
-  }
-
-  res.status(200).json(result.rows[0]);
-});
+    res.status(200).json(result.rows[0]);
+  },
+);
 
 app.delete("/applications/:id", requireAuth, async (req, res) => {
   const { id } = req.params;
@@ -168,43 +195,26 @@ app.delete("/applications/:id", requireAuth, async (req, res) => {
   res.status(200).json({ id });
 });
 
-app.post("/applications", requireAuth, async (req, res) => {
-  if (!req.body) {
-    return res.status(400).json({ error: "request body is required" });
-  }
-  const userId = req.session.userId;
-  const { company, job_title, job_url } = req.body;
-  if (!company || !job_title || !job_url) {
-    return res
-      .status(400)
-      .json({ error: "company, job_title, and job_url are required" });
-  }
-  const normalizedJobUrl = normalizeHttpUrl(job_url);
-  if (!normalizedJobUrl) {
-    return res
-      .status(400)
-      .json({ error: "job_url must be a valid HTTP or HTTPS URL" });
-  }
+app.post(
+  "/applications",
+  requireAuth,
+  validateBody(createApplicationSchema),
+  async (req, res) => {
+    const userId = req.session.userId;
+    const { company, job_title, job_url } = req.body;
 
-  const result = await pool.query(
-    "INSERT INTO applications (user_id, company, job_title, job_url) VALUES ($1, $2, $3, $4) RETURNING *",
-    [userId, company, job_title, normalizedJobUrl],
-  );
+    const result = await pool.query(
+      "INSERT INTO applications (user_id, company, job_title, job_url) VALUES ($1, $2, $3, $4) RETURNING *",
+      [userId, company, job_title, job_url],
+    );
 
-  const newApp = result.rows[0];
-  res.status(201).json(newApp);
-  //res.status(201).json({ company, job_title });
-});
+    const newApp = result.rows[0];
+    res.status(201).json(newApp);
+  },
+);
 
-app.post("/login", async (req, res) => {
-  if (!req.body) {
-    return res.status(400).json({ error: "request body is required" });
-  }
+app.post("/login", validateBody(loginSchema), async (req, res) => {
   const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ error: "email and password are required" });
-  }
-
   const result = await pool.query(
     "SELECT id, password_hash FROM users WHERE email = $1",
     [email],
@@ -233,17 +243,8 @@ app.post("/logout", (req, res) => {
   });
 });
 
-app.post("/signup", async (req, res) => {
-  if (!req.body) {
-    return res.status(400).json({ error: "request body is required" });
-  }
+app.post("/signup", validateBody(signupSchema), async (req, res) => {
   const { name, email, password } = req.body;
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ error: "name, email, and password are required" });
-  }
-
   const hash = await bcrypt.hash(password, 10);
 
   try {
