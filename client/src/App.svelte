@@ -3,6 +3,17 @@
 
   type AuthScreen = "signin" | "signup";
   type Page = "checking" | "auth" | "dashboard";
+  const APPLICATION_STATUSES = [
+    "applied",
+    "screening",
+    "interviewing",
+    "offer",
+    "rejected",
+    "withdrawn",
+    "passed",
+    "closed",
+  ] as const;
+  type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
   type User = {
     id: number;
@@ -15,6 +26,7 @@
     company: string;
     job_title: string;
     job_url: string;
+    status: ApplicationStatus;
   };
 
   const API_BASE_URL = "http://localhost:3000";
@@ -30,6 +42,7 @@
   let applicationMessage = $state("");
   let user = $state<User | null>(null);
   let applications = $state<Application[]>([]);
+  let editingApplicationId = $state<number | null>(null);
   let pendingDeleteApplicationId = $state<number | null>(null);
   let deletingApplicationId = $state<number | null>(null);
   let isApplicationFormOpen = $state(false);
@@ -37,6 +50,7 @@
   let company = $state("");
   let jobTitle = $state("");
   let jobUrl = $state("");
+  let applicationStatus = $state<ApplicationStatus>("applied");
 
   async function loadDashboard(): Promise<boolean> {
     const userResponse = await fetch(`${API_BASE_URL}/me`, {
@@ -150,7 +164,7 @@
     }
   }
 
-  async function handleAddApplication(event: SubmitEvent) {
+  async function handleSaveApplication(event: SubmitEvent) {
     event.preventDefault();
     if (isSavingApplication) {
       return;
@@ -164,27 +178,46 @@
     }
 
     isSavingApplication = true;
-    applicationMessage = "Saving application...";
+    const isEditing = editingApplicationId !== null;
+    applicationMessage = isEditing
+      ? "Saving changes..."
+      : "Saving application...";
 
     try {
-      const response = await fetch(`${API_BASE_URL}/applications`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          company,
-          job_title: jobTitle,
-          job_url: normalizedJobUrl,
-        }),
-      });
+      const response = await fetch(
+        isEditing
+          ? `${API_BASE_URL}/applications/${editingApplicationId}`
+          : `${API_BASE_URL}/applications`,
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            company,
+            job_title: jobTitle,
+            job_url: normalizedJobUrl,
+            ...(isEditing ? { status: applicationStatus } : {}),
+          }),
+        },
+      );
 
       const result = await response.json();
       if (!response.ok) {
-        applicationMessage = result.error ?? "Could not save this application.";
+        applicationMessage =
+          result.error ??
+          (isEditing
+            ? "Could not update this application."
+            : "Could not save this application.");
         return;
       }
 
-      applications = [result, ...applications];
+      if (isEditing) {
+        applications = applications.map((application) =>
+          application.id === result.id ? result : application,
+        );
+      } else {
+        applications = [result, ...applications];
+      }
       closeApplicationForm();
     } catch {
       applicationMessage =
@@ -228,6 +261,37 @@
     }
   }
 
+  function startAddingApplication() {
+    dashboardMessage = "";
+    pendingDeleteApplicationId = null;
+    closeApplicationForm();
+    isApplicationFormOpen = true;
+  }
+
+  function startEditingApplication(application: Application) {
+    dashboardMessage = "";
+    pendingDeleteApplicationId = null;
+    isApplicationFormOpen = true;
+    editingApplicationId = application.id;
+    company = application.company;
+    jobTitle = application.job_title;
+    jobUrl = application.job_url;
+    applicationStatus = application.status;
+    applicationMessage = "";
+  }
+
+  function toggleApplicationForm() {
+    if (isApplicationFormOpen) {
+      closeApplicationForm();
+    } else {
+      startAddingApplication();
+    }
+  }
+
+  function formatApplicationStatus(status: ApplicationStatus): string {
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+
   function normalizeJobUrl(value: string): string | null {
     const input = value.trim();
     const hasHttpProtocol = /^https?:\/\//i.test(input);
@@ -259,9 +323,11 @@
 
   function closeApplicationForm() {
     isApplicationFormOpen = false;
+    editingApplicationId = null;
     company = "";
     jobTitle = "";
     jobUrl = "";
+    applicationStatus = "applied";
     applicationMessage = "";
   }
 
@@ -328,14 +394,7 @@
           <button
             class="add-application-button"
             type="button"
-            onclick={() => {
-              if (isApplicationFormOpen) {
-                closeApplicationForm();
-              } else {
-                isApplicationFormOpen = true;
-                applicationMessage = "";
-              }
-            }}
+            onclick={toggleApplicationForm}
             disabled={isSavingApplication}
           >
             {#if isApplicationFormOpen}
@@ -349,8 +408,12 @@
       </div>
 
       {#if isApplicationFormOpen}
-        <form class="application-form" onsubmit={handleAddApplication}>
-          <h3>Add a job application</h3>
+        <form class="application-form" onsubmit={handleSaveApplication}>
+          <h3>
+            {editingApplicationId === null
+              ? "Add a job application"
+              : "Edit application"}
+          </h3>
           <div class="application-form-fields">
             <div class="field">
               <label for="application-company">Company</label>
@@ -374,6 +437,21 @@
                 required
               />
             </div>
+            {#if editingApplicationId !== null}
+              <div class="field">
+                <label for="application-status">Status</label>
+                <select
+                  id="application-status"
+                  name="status"
+                  bind:value={applicationStatus}
+                  required
+                >
+                  {#each APPLICATION_STATUSES as status}
+                    <option value={status}>{formatApplicationStatus(status)}</option>
+                  {/each}
+                </select>
+              </div>
+            {/if}
             <div class="field application-url-field">
               <label for="application-job-url">Job posting URL</label>
               <input
@@ -398,8 +476,16 @@
             <p class="application-form-message" role="status" aria-live="polite">
               {applicationMessage}
             </p>
-            <button class="save-application-button" type="submit" disabled={isSavingApplication}>
-              {isSavingApplication ? "Saving..." : "Save application"}
+            <button
+              class="save-application-button"
+              type="submit"
+              disabled={isSavingApplication}
+            >
+              {isSavingApplication
+                ? "Saving..."
+                : editingApplicationId === null
+                  ? "Save application"
+                  : "Save changes"}
             </button>
           </div>
         </form>
@@ -423,7 +509,15 @@
               </span>
               <div class="application-details">
                 <h3>{application.job_title}</h3>
-                <p>{application.company}</p>
+                <div class="application-meta">
+                  <p>{application.company}</p>
+                  <span
+                    class="application-status"
+                    data-status={application.status}
+                  >
+                    {formatApplicationStatus(application.status)}
+                  </span>
+                </div>
               </div>
               <div class="application-item-actions">
                 <a href={application.job_url} target="_blank" rel="noreferrer">
@@ -457,6 +551,15 @@
                   </div>
                 {:else}
                   <button
+                    class="edit-application-button"
+                    type="button"
+                    aria-label={`Edit ${application.job_title} at ${application.company}`}
+                    onclick={() => startEditingApplication(application)}
+                    disabled={isApplicationFormOpen || deletingApplicationId !== null}
+                  >
+                    Edit
+                  </button>
+                  <button
                     class="delete-application-button"
                     type="button"
                     aria-label={`Delete ${application.job_title} at ${application.company}`}
@@ -464,7 +567,7 @@
                       dashboardMessage = "";
                       pendingDeleteApplicationId = application.id;
                     }}
-                    disabled={deletingApplicationId !== null}
+                    disabled={isApplicationFormOpen || deletingApplicationId !== null}
                   >
                     Delete
                   </button>

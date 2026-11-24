@@ -345,7 +345,8 @@ input {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   height: 48px;
   padding: 0 14px;
@@ -360,11 +361,16 @@ input {
     box-shadow 150ms ease;
 }
 
+.field select {
+  cursor: pointer;
+}
+
 .field input::placeholder {
   color: #a0aaa3;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   border-color: #4a8a5d;
   box-shadow: 0 0 0 3px rgba(74, 138, 93, 0.13);
 }
@@ -849,13 +855,50 @@ input {
   white-space: nowrap;
 }
 
+.application-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
 .application-details p {
   overflow: hidden;
+  min-width: 0;
   margin: 5px 0 0;
   color: #7c887f;
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.application-status {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #edf2ee;
+  color: #53675a;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.application-status[data-status="screening"],
+.application-status[data-status="interviewing"] {
+  background: #eaf1f8;
+  color: #436784;
+}
+
+.application-status[data-status="offer"] {
+  background: #e6f3e9;
+  color: #317047;
+}
+
+.application-status[data-status="rejected"],
+.application-status[data-status="withdrawn"] {
+  background: #f8ecea;
+  color: #94544c;
 }
 
 .application-item a {
@@ -879,6 +922,24 @@ input {
   border-radius: 2px;
   outline: 2px solid rgba(74, 138, 93, 0.5);
   outline-offset: 3px;
+}
+
+.edit-application-button {
+  flex: 0 0 auto;
+  padding: 8px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #557560;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.edit-application-button:hover:not(:disabled) {
+  background: #eef4ef;
+  color: #245c37;
 }
 
 .application-item-actions {
@@ -944,6 +1005,7 @@ input {
 }
 
 .delete-application-button:focus-visible,
+.edit-application-button:focus-visible,
 .confirm-delete-button:focus-visible,
 .cancel-delete-button:focus-visible {
   outline: 2px solid rgba(154, 76, 68, 0.5);
@@ -951,6 +1013,7 @@ input {
 }
 
 .delete-application-button:disabled,
+.edit-application-button:disabled,
 .confirm-delete-button:disabled,
 .cancel-delete-button:disabled {
   cursor: wait;
