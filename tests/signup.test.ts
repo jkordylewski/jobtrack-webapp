@@ -36,4 +36,23 @@ describe("POST /signup", () => {
       error: "email already exists",
     });
   });
+
+  it("rejects a signup missing a required field", async () => {
+    const response = await request(app).post("/signup").send({
+      email: "no-name@example.com",
+      password: "testpass123",
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects a signup with an invalid email", async () => {
+    const response = await request(app).post("/signup").send({
+      name: "Test User",
+      email: "not-an-email",
+      password: "testpass123",
+    });
+
+    expect(response.status).toBe(400);
+  });
 });
