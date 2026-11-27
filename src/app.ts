@@ -108,11 +108,19 @@ app.use(
   }),
 );
 app.use(express.json());
+// Railway (and most hosts) terminate HTTPS at a proxy in front of this app,
+// so the app itself only ever sees plain HTTP. Trusting the proxy lets
+// Express read the original protocol from X-Forwarded-Proto, which
+// cookie: { secure: "auto" } below relies on.
+app.set("trust proxy", 1);
 app.use(
   session({
     secret: process.env.SESSION_SECRET!,
     resave: false,
     saveUninitialized: false,
+    cookie: {
+      secure: "auto",
+    },
   }),
 );
 
