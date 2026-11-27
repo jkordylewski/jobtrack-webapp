@@ -1,9 +1,14 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import session from "express-session";
 import cors from "cors";
 import { z } from "zod";
 import { pool } from "./db.js";
 import bcrypt from "bcrypt";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CLIENT_DIST_PATH = path.join(__dirname, "..", "client", "dist");
 
 declare module "express-session" {
   interface SessionData {
@@ -110,10 +115,6 @@ app.use(
     saveUninitialized: false,
   }),
 );
-
-app.get("/", (req, res) => {
-  res.status(200).json({ message: "jobtrack-webapp is alive bob" });
-});
 
 app.get("/health", (req, res) => {
   res.status(200).json({ message: "health check passed" });
@@ -267,6 +268,8 @@ app.post("/signup", validateBody(signupSchema), async (req, res) => {
     throw error;
   }
 });
+
+app.use(express.static(CLIENT_DIST_PATH));
 
 app.use((req, res) => {
   res.status(404).json({ error: "not found" });

@@ -29,7 +29,11 @@
     status: ApplicationStatus;
   };
 
-  const API_BASE_URL = "http://localhost:3000";
+  // In dev, Vite serves the frontend on its own port (5173) while the API
+  // runs separately on 3000, so requests need an absolute URL. In a
+  // production build, Express serves this frontend itself, so the API is
+  // same-origin -- a relative (empty) base just works.
+  const API_BASE_URL = import.meta.env.DEV ? "http://localhost:3000" : "";
 
   let page = $state<Page>("checking");
   let screen = $state<AuthScreen>("signin");
@@ -101,7 +105,7 @@
 
     try {
       const response = await fetch(
-        `http://localhost:3000/${isSignup ? "signup" : "login"}`,
+        `${API_BASE_URL}/${isSignup ? "signup" : "login"}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
