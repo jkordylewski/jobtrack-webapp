@@ -40,7 +40,7 @@
     "pino-http": "^11.0.0",
     "rate-limit-redis": "^6.0.2",
     "redis": "^6.4.0",
-    "resend": "^6.41.0",
+    "resend": "^6.44.0",
     "zod": "^4.6.7"
   }
 }
