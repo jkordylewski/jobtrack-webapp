@@ -1,5 +1,7 @@
 # jobtrack-webapp
 
+[github.com/jkordylewski/jobtrack-webapp](https://github.com/jkordylewski/jobtrack-webapp)
+
 A multi-tenant job application tracker — Node/TypeScript/Express API backed by
 PostgreSQL, with a Svelte frontend. Built as a learning project to go deep on
 backend/architecture fundamentals (see `ARCHITECTURE.md` for how the system
