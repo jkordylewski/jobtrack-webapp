@@ -472,7 +472,7 @@
                   bind:value={applicationStatus}
                   required
                 >
-                  {#each APPLICATION_STATUSES as status}
+                  {#each APPLICATION_STATUSES as status (status)}
                     <option value={status}>{formatApplicationStatus(status)}</option>
                   {/each}
                 </select>

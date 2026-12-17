@@ -9,8 +9,12 @@ export default defineConfig({
     fileParallelism: false,
     setupFiles: ["./tests/setup.ts"],
     env: {
-      DATABASE_URL: "postgres://jkordy@localhost:5432/jobtrack_test",
-      SESSION_SECRET: "test-secret-not-for-production",
+      // Falls back to Jan's local Postgres user for local `npm test` runs;
+      // CI sets its own DATABASE_URL for the service container it starts.
+      DATABASE_URL:
+        process.env.DATABASE_URL ??
+        "postgres://jkordy@localhost:5432/jobtrack_test",
+      SESSION_SECRET: process.env.SESSION_SECRET ?? "test-secret-not-for-production",
     },
   },
 });

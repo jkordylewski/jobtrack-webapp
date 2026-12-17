@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "build": "npm install --prefix client && npm run build --prefix client && tsc",
+    "lint": "npm run lint --prefix client",
+    "build": "npm install --prefix client && npm run lint --prefix client && npm run build --prefix client && tsc",
     "start": "node dist/server.js",
     "test": "vitest run"
   },
